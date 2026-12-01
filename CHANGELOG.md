@@ -16,6 +16,10 @@ Optional release notice.
 
 ## [Unreleased] - YYYY-MM-DD
 
+Upgrading restarts the database during `terraform apply`, since the module applies database changes immediately, so the registry cannot reach it until the restart finishes.
+
+- [Changed] Update Postgres to 15.20 ([#135](https://github.com/quiltdata/iac/pull/135))
+
 ## [1.9.0] - 2026-11-11
 
 Upgrading adds the tag below to the existing VPC, database and search resources in place, replacing none of them. If your template variant carries a product code other than pay-as-you-go's, set `marketplace_product_code` to it.
