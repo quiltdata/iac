@@ -16,6 +16,8 @@ Optional release notice.
 
 ## [Unreleased] - YYYY-MM-DD
 
+## [1.10.0] - 2026-12-01
+
 Upgrading restarts the database during `terraform apply`, since the module applies database changes immediately, so the registry cannot reach it until the restart finishes.
 
 - [Changed] Update Postgres to 15.20 ([#135](https://github.com/quiltdata/iac/pull/135))
@@ -111,7 +113,8 @@ Ensure your Quilt stack is upgraded to version 1.66 or later *before* upgrading 
 
 - [Added] Add changelog ([#74](https://github.com/quiltdata/iac/pull/74))
 
-[Unreleased]: https://github.com/quiltdata/iac/compare/1.9.0...HEAD
+[Unreleased]: https://github.com/quiltdata/iac/compare/1.10.0...HEAD
+[1.10.0]: https://github.com/quiltdata/iac/releases/tag/1.10.0
 [1.9.0]: https://github.com/quiltdata/iac/releases/tag/1.9.0
 [1.8.0]: https://github.com/quiltdata/iac/releases/tag/1.8.0
 [1.7.2]: https://github.com/quiltdata/iac/releases/tag/1.7.2
