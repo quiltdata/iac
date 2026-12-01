@@ -18,7 +18,7 @@ Optional release notice.
 
 Upgrading restarts the database during `terraform apply`, since the module applies database changes immediately, so the registry cannot reach it until the restart finishes.
 
-- [Changed] Update Postgres to 15.20 ([#N](https://github.com/quiltdata/iac/pull/N))
+- [Changed] Update Postgres to 15.20 ([#135](https://github.com/quiltdata/iac/pull/135))
 
 ## [1.9.0] - 2026-11-11
 
