@@ -149,3 +149,8 @@ output "stack_user_subnets" {
   value     = try(module.quilt.stack.parameters["UserSubnets"], null)
   sensitive = true
 }
+
+# The public subnet output of the underlying VPC module, used only in tests.
+output "vpc_public_subnets" {
+  value = module.quilt.vpc.public_subnets
+}

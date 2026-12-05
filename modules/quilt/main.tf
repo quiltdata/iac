@@ -8,7 +8,9 @@ locals {
 
   # ConnectPublic is an application parameter, not a second Terraform knob.
   # Only internal stacks need additional public subnet wiring when it is Enabled.
-  connect_public = var.internal && try(var.parameters["ConnectPublic"] == "Enabled", false)
+  connect_public             = var.internal && try(var.parameters["ConnectPublic"] == "Enabled", false)
+  connect_enabled            = try(var.parameters["ConnectAllowedHosts"] != null && var.parameters["ConnectAllowedHosts"] != "", false)
+  connect_has_security_group = try(var.parameters["ConnectSecurityGroup"] != null && var.parameters["ConnectSecurityGroup"] != "", false)
 
   # AWS Partner Revenue Measurement attribution; 730278974607 is Quilt's Partner Central account.
   tags = var.marketplace_product_code == "" ? {} : {
@@ -166,6 +168,12 @@ resource "aws_cloudformation_stack" "stack" {
     precondition {
       condition     = var.template_file != null
       error_message = "template_file is required for plan/apply. Pass null only with terraform destroy."
+    }
+    # Unknown values (e.g. an SG created in this configuration) defer this
+    # check to apply. CloudFormation remains the authoritative template check.
+    precondition {
+      condition     = !local.connect_public || !local.connect_enabled || local.connect_has_security_group
+      error_message = "ConnectPublic Enabled with non-empty ConnectAllowedHosts requires ConnectSecurityGroup."
     }
   }
 }

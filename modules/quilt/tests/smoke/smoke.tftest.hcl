@@ -1,14 +1,14 @@
 # Smoke tests for the public `quilt` module, run against the wrapper root in
 # this directory (see main.tf).
 #
-# Plan-only with the AWS provider mocked: no credentials, no infrastructure.
+# Plan and mocked apply with the AWS provider mocked: no credentials, no infrastructure.
 # Exercises the full wiring (vpc + db + search + the CloudFormation stack), so
 # a change that breaks the public boundary or the vpc pass-through fails in CI.
 # The wrapper also composes the `cnames` module (see main.tf), so an AWS
 # provider constraint that can't resolve across quilt + cnames fails at init.
 #
-# Assertions reference known inputs (the stack name), not mocked computed
-# attributes, whose generated values are intentionally arbitrary.
+# Plan assertions reference known inputs; the mocked apply pins the VPC
+# outputs to distinct IDs to verify the generated-VPC wiring.
 
 mock_provider "aws" {
   # slice(..., 0, 2) and the cidrsubnet math in the vpc submodule need at
@@ -100,6 +100,11 @@ run "new_vpc_internal_plans" {
     condition     = output.stack_name == "quilt-test"
     error_message = "The CloudFormation stack must be named after var.name"
   }
+
+  assert {
+    condition     = output.stack_public_subnets == null
+    error_message = "Private stacks without public Connect must not pass public subnets"
+  }
 }
 
 run "existing_vpc_plans" {
@@ -143,6 +148,11 @@ run "existing_vpc_internal_plans" {
     condition     = output.stack_name == "quilt-test"
     error_message = "The CloudFormation stack must be named after var.name"
   }
+
+  assert {
+    condition     = output.stack_public_subnets == null
+    error_message = "Existing private stacks without opt-in must not pass public subnets"
+  }
 }
 
 run "existing_vpc_public_connect_plans" {
@@ -158,7 +168,12 @@ run "existing_vpc_public_connect_plans" {
     public_subnets      = ["subnet-pub-a", "subnet-pub-b"]
     user_security_group = "sg-00000000000000000"
     user_subnets        = ["subnet-user-a", "subnet-user-b"]
-    parameters          = { ConnectPublic = "Enabled", PublicSubnets = "ignored-caller-value" }
+    parameters = {
+      ConnectPublic        = "Enabled"
+      ConnectAllowedHosts  = "claude.ai"
+      ConnectSecurityGroup = "sg-0123456789abcdef0"
+      PublicSubnets        = "ignored-caller-value"
+    }
   }
 
   assert {
@@ -212,4 +227,72 @@ run "new_vpc_internal_public_connect_plans" {
     condition     = output.stack_name == "quilt-test"
     error_message = "An internal stack with public Connect must plan using module-created subnets"
   }
+}
+
+# Mock the upstream VPC outputs (not the Quilt VPC wrapper) at apply. This
+# exercises the wrapper's output selection and the actual stack parameter
+# without depending on arbitrary provider-generated IPv6 CIDRs or route IDs.
+run "new_vpc_internal_public_connect_applies" {
+  command = apply
+
+  override_module {
+    target = module.quilt.module.vpc.module.vpc
+    outputs = {
+      vpc_id                  = "vpc-00000000000000000"
+      public_subnets          = ["subnet-generated-public-a", "subnet-generated-public-b"]
+      private_subnets         = ["subnet-generated-private-a", "subnet-generated-private-b"]
+      intra_subnets           = ["subnet-generated-intra-a", "subnet-generated-intra-b"]
+      public_route_table_ids  = ["rtb-public-a", "rtb-public-b"]
+      private_route_table_ids = ["rtb-private-a", "rtb-private-b"]
+    }
+  }
+
+  override_module {
+    target = module.quilt.module.vpc.module.vpc_endpoints
+    outputs = {
+      endpoints = {
+        api = { id = "vpce-00000000000000000" }
+      }
+    }
+  }
+
+  variables {
+    create_new_vpc = true
+    internal       = true
+    parameters = {
+      ConnectPublic        = "Enabled"
+      ConnectAllowedHosts  = "claude.ai"
+      ConnectSecurityGroup = "sg-0123456789abcdef0"
+    }
+  }
+
+  assert {
+    condition     = length(output.vpc_public_subnets) == 2 && output.stack_public_subnets == join(",", output.vpc_public_subnets)
+    error_message = "The CFN PublicSubnets parameter must equal the generated VPC public subnet IDs"
+  }
+
+  assert {
+    condition     = output.stack_user_subnets == "subnet-generated-private-a,subnet-generated-private-b"
+    error_message = "Public Connect must leave the main ALB on private subnets"
+  }
+}
+
+# Run against the module itself so the expected failure can name the stack
+# resource precondition (the wrapper is a different root module).
+run "public_connect_without_group_is_rejected" {
+  command = plan
+  module {
+    source = "../.."
+  }
+  variables {
+    name           = "quilt-test"
+    template_file  = "fixtures/quilt.yaml"
+    internal       = true
+    create_new_vpc = true
+    parameters = {
+      ConnectPublic       = "Enabled"
+      ConnectAllowedHosts = "claude.ai"
+    }
+  }
+  expect_failures = [aws_cloudformation_stack.stack]
 }

@@ -834,9 +834,17 @@ it off, set it to `"Disabled"` and remove the existing-VPC public subnet input.
 Omit the parameter for older or ineligible templates. The template remains
 responsible for validating eligibility. A running Connect ALB may need the
 documented two-step replacement (clear `ConnectAllowedHosts`, update, then
-restore it and re-point DNS). Use an approved ingress configuration, including
-a suitable Connect security group and TLS certificate, before public enablement.
-The module does not inspect customer route tables or verify subnet suitability.
+restore it and re-point DNS). When `ConnectPublic = "Enabled"` and
+`ConnectAllowedHosts` is non-empty, this module requires a non-empty
+`ConnectSecurityGroup` and reports a missing value at plan time (or at apply
+if it is not yet known). Use a restrictive group allowing only approved hosted
+agent and applicable browser/local/VPN client egress, and a suitable TLS
+certificate. The deployment template rule in
+[deployment#3723](https://github.com/quiltdata/deployment/pull/3723) is the
+authoritative check once shipped. Customer enablement also requires the rate
+limiting in [deployment#3269](https://github.com/quiltdata/deployment/pull/3269).
+The module does not inspect customer route tables, subnet suitability or
+security group ingress rules.
 
 #### Example VPC Endpoint for API Gateway
 
