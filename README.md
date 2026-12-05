@@ -814,10 +814,37 @@ terraform apply tfplan
 |--------------------|-----------------------------------------------|------------------------------------------|
 | intra_subnets      | Isolated subnets (no NAT) for `db` & `search` | "                                        |
 | private_subnets    | For Quilt services                            | "                                        |
-| public_subnets     | n/a                                           | For IGW, ALB                             |
+| public_subnets     | For public Connect only (opt-in)              | For IGW, ALB                             |
 | user_subnets       | For ALB (when `create_new_vpc = false`)       | n/a                                      |
 | user_security_group| For ALB access                                | n/a                                      |
 | api_endpoint       | For API Gateway when `create_new_vpc = false` | n/a                                      |
+
+#### Public Connect on an internal stack
+
+For a CloudFormation template that offers `ConnectPublic` (internal network
+2.0, without WAF), set `ConnectPublic = "Enabled"` in the existing
+`parameters` map. Keep `internal = true` so the main load balancer remains
+private. With an existing VPC, supply two public subnet IDs from different
+availability zones, in the same VPC, with routes to an Internet Gateway.
+The module supplies its own public subnets when `create_new_vpc = true`.
+Do not set `PublicSubnets` in the application parameter map: the module owns it.
+
+Keep `ConnectPublic` explicit in Terraform when managing the feature; to turn
+it off, set it to `"Disabled"` and remove the existing-VPC public subnet input.
+Omit the parameter for older or ineligible templates. The template remains
+responsible for validating eligibility. A running Connect ALB may need the
+documented two-step replacement (clear `ConnectAllowedHosts`, update, then
+restore it and re-point DNS). When `ConnectPublic = "Enabled"` and
+`ConnectAllowedHosts` is non-empty, this module requires a non-empty
+`ConnectSecurityGroup` and reports a missing value at plan time (or at apply
+if it is not yet known). Use a restrictive group allowing only approved hosted
+agent and applicable browser/local/VPN client egress, and a suitable TLS
+certificate. The deployment template rule in
+[deployment#3723](https://github.com/quiltdata/deployment/pull/3723) is the
+authoritative check once shipped. Customer enablement also requires the rate
+limiting in [deployment#3269](https://github.com/quiltdata/deployment/pull/3269).
+The module does not inspect customer route tables, subnet suitability or
+security group ingress rules.
 
 #### Example VPC Endpoint for API Gateway
 
@@ -1203,7 +1230,7 @@ receive a more informative message similar to the following:
 │ ✅ create_new_vpc == false
 │ ✅ intra_subnets (required)
 │ ✅ private_subnets (required)
-│ ❌ public_subnets (required if var.internal == false, else must be null)
+│ ❌ public_subnets (required for public ALB or public Connect, else must be null)
 │ ✅ user_security_group (required)
 │ ❌ user_subnets (required if var.internal == true and var.create_new_vpc == false, else must be null)
 │ ✅ vpc_id (required)
