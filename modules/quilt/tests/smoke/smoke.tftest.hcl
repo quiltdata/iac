@@ -117,6 +117,11 @@ run "existing_vpc_plans" {
     condition     = output.stack_name == "quilt-test"
     error_message = "The CloudFormation stack must be named after var.name"
   }
+
+  assert {
+    condition     = output.stack_public_subnets == "subnet-pub-a,subnet-pub-b"
+    error_message = "Public stacks must continue receiving public subnet IDs"
+  }
 }
 
 run "existing_vpc_internal_plans" {
@@ -137,5 +142,74 @@ run "existing_vpc_internal_plans" {
   assert {
     condition     = output.stack_name == "quilt-test"
     error_message = "The CloudFormation stack must be named after var.name"
+  }
+}
+
+run "existing_vpc_public_connect_plans" {
+  command = plan
+
+  variables {
+    create_new_vpc      = false
+    internal            = true
+    vpc_id              = "vpc-00000000000000000"
+    api_endpoint        = "vpce-00000000000000000"
+    intra_subnets       = ["subnet-intra-a", "subnet-intra-b"]
+    private_subnets     = ["subnet-priv-a", "subnet-priv-b"]
+    public_subnets      = ["subnet-pub-a", "subnet-pub-b"]
+    user_security_group = "sg-00000000000000000"
+    user_subnets        = ["subnet-user-a", "subnet-user-b"]
+    parameters          = { ConnectPublic = "Enabled", PublicSubnets = "ignored-caller-value" }
+  }
+
+  assert {
+    condition     = output.stack_public_subnets == "subnet-pub-a,subnet-pub-b"
+    error_message = "The module must pass its public subnet IDs, overriding caller PublicSubnets"
+  }
+
+  assert {
+    condition     = output.stack_user_subnets == "subnet-user-a,subnet-user-b"
+    error_message = "The main ALB's user subnets must remain unchanged"
+  }
+}
+
+run "existing_vpc_public_connect_disabled" {
+  command = plan
+
+  variables {
+    create_new_vpc      = false
+    internal            = true
+    vpc_id              = "vpc-00000000000000000"
+    api_endpoint        = "vpce-00000000000000000"
+    intra_subnets       = ["subnet-intra-a", "subnet-intra-b"]
+    private_subnets     = ["subnet-priv-a", "subnet-priv-b"]
+    public_subnets      = null
+    user_security_group = "sg-00000000000000000"
+    user_subnets        = ["subnet-user-a", "subnet-user-b"]
+    parameters          = { ConnectPublic = "Disabled" }
+  }
+
+  assert {
+    condition     = output.stack_public_subnets == null
+    error_message = "An internal stack with ConnectPublic Disabled must not receive public subnets"
+  }
+
+  assert {
+    condition     = output.stack_user_subnets == "subnet-user-a,subnet-user-b"
+    error_message = "An internal stack must retain its main ALB user subnets"
+  }
+}
+
+run "new_vpc_internal_public_connect_plans" {
+  command = plan
+
+  variables {
+    create_new_vpc = true
+    internal       = true
+    parameters     = { ConnectPublic = "Enabled" }
+  }
+
+  assert {
+    condition     = output.stack_name == "quilt-test"
+    error_message = "An internal stack with public Connect must plan using module-created subnets"
   }
 }

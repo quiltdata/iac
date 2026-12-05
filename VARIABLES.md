@@ -22,7 +22,7 @@ This document provides comprehensive documentation for all variables available i
 | `vpc_id` | `string` | `null` | Existing VPC ID (required if `create_new_vpc = false`) |
 | `intra_subnets` | `list(string)` | `null` | Isolated subnet IDs (exactly 2 required for existing VPC) |
 | `private_subnets` | `list(string)` | `null` | Private subnet IDs (exactly 2 required for existing VPC) |
-| `public_subnets` | `list(string)` | `null` | Public subnet IDs (exactly 2 required for internet-facing ALB) |
+| `public_subnets` | `list(string)` | `null` | Public subnet IDs (exactly 2 for an existing VPC with a public ALB or enabled public Connect) |
 | `user_subnets` | `list(string)` | `null` | ALB subnet IDs (exactly 2 required for internal ALB with existing VPC) |
 | `user_security_group` | `string` | `null` | Security group ID for ALB access (required for existing VPC) |
 | `api_endpoint` | `string` | `null` | VPC endpoint ID for API Gateway (required for internal ALB with existing VPC) |
@@ -130,6 +130,7 @@ The `parameters` map configures the Quilt application. Here are all available pa
 | `ManagedUserRoleExtraPolicies` | Additional IAM policies (comma-separated ARNs) | `"arn:aws:iam::YOUR-ACCOUNT-ID:policy/CustomPolicy,arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess"` |
 | `S3BucketPolicyExcludeArnsFromDeny` | ARNs to exclude from S3 bucket deny policies | `"arn:aws:iam::YOUR-ACCOUNT-ID:user/service-account,arn:aws:iam::YOUR-ACCOUNT-ID:role/DataProcessingRole"` |
 | `WAFGeofenceCountries` | Country codes for WAF geofencing (comma-separated) | `"US,CA,GB,DE,FR"` |
+| `ConnectPublic` | Public Connect ALB on an eligible internal network-2.0 non-WAF template; leave `internal = true` | `"Enabled"`, `"Disabled"` |
 
 ## VPC Module Variables (`modules/vpc`)
 
@@ -139,6 +140,7 @@ The `parameters` map configures the Quilt application. Here are all available pa
 | `create_new_vpc` | `bool` | Create new VPC or use existing | - |
 | `cidr` | `string` | VPC CIDR block | Prefix ≤ /24 |
 | `internal` | `bool` | Internal or internet-facing deployment | - |
+| `connect_public` | `bool` | Require public Connect subnets for an internal stack (default `false`; derived by the Quilt module) | - |
 | `existing_vpc_id` | `string` | Existing VPC ID | - |
 | `existing_api_endpoint` | `string` | Existing API Gateway VPC endpoint ID | - |
 | `existing_intra_subnets` | `list(string)` | Existing isolated subnet IDs | Exactly 2 subnets |

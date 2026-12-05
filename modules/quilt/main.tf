@@ -6,6 +6,10 @@ locals {
   template_key = "quilt.yaml"
   template_url = "https://${aws_s3_bucket.cft_bucket.bucket_regional_domain_name}/${local.template_key}"
 
+  # ConnectPublic is an application parameter, not a second Terraform knob.
+  # Only internal stacks need additional public subnet wiring when it is Enabled.
+  connect_public = var.internal && try(var.parameters["ConnectPublic"] == "Enabled", false)
+
   # AWS Partner Revenue Measurement attribution; 730278974607 is Quilt's Partner Central account.
   tags = var.marketplace_product_code == "" ? {} : {
     "aws-apn-id-730278974607" = "pc:${var.marketplace_product_code}"
@@ -15,9 +19,10 @@ locals {
 module "vpc" {
   source = "../vpc"
 
-  name     = var.name
-  cidr     = var.cidr
-  internal = var.internal
+  name           = var.name
+  cidr           = var.cidr
+  internal       = var.internal
+  connect_public = local.connect_public
 
   enable_transit_gateway      = var.enable_transit_gateway
   transit_gateway_id          = var.transit_gateway_id
@@ -122,7 +127,7 @@ resource "aws_cloudformation_stack" "stack" {
     {
       VPC               = module.vpc.vpc_id
       Subnets           = join(",", module.vpc.private_subnets)
-      PublicSubnets     = var.internal ? null : join(",", module.vpc.public_subnets)
+      PublicSubnets     = (var.internal && !local.connect_public) || module.vpc.public_subnets == null ? null : join(",", module.vpc.public_subnets)
       UserSubnets       = module.vpc.user_subnets == null ? null : join(",", module.vpc.user_subnets)
       UserSecurityGroup = module.vpc.ingress_security_group
 

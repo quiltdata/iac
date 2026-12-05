@@ -375,3 +375,111 @@ run "transit_gateway_id_without_enable_is_noop" {
     error_message = "No TGW egress routes should be created when enable_transit_gateway is false"
   }
 }
+
+# --- Public Connect on an otherwise internal stack --------------------------
+
+run "existing_vpc_internal_public_connect" {
+  command = plan
+
+  variables {
+    create_new_vpc               = false
+    internal                     = true
+    connect_public               = true
+    existing_vpc_id              = "vpc-00000000000000000"
+    existing_api_endpoint        = "vpce-00000000000000000"
+    existing_intra_subnets       = ["subnet-intra-a", "subnet-intra-b"]
+    existing_private_subnets     = ["subnet-priv-a", "subnet-priv-b"]
+    existing_public_subnets      = ["subnet-pub-a", "subnet-pub-b"]
+    existing_user_security_group = "sg-00000000000000000"
+    existing_user_subnets        = ["subnet-user-a", "subnet-user-b"]
+  }
+
+  assert {
+    condition     = output.public_subnets == tolist(["subnet-pub-a", "subnet-pub-b"])
+    error_message = "Public Connect must receive the supplied public subnets"
+  }
+
+  assert {
+    condition     = output.user_subnets == tolist(["subnet-user-a", "subnet-user-b"])
+    error_message = "Public Connect must not change the main ALB's internal subnets"
+  }
+}
+
+run "existing_vpc_public_connect_missing_subnets" {
+  command = plan
+
+  variables {
+    create_new_vpc               = false
+    internal                     = true
+    connect_public               = true
+    existing_vpc_id              = "vpc-00000000000000000"
+    existing_api_endpoint        = "vpce-00000000000000000"
+    existing_intra_subnets       = ["subnet-intra-a", "subnet-intra-b"]
+    existing_private_subnets     = ["subnet-priv-a", "subnet-priv-b"]
+    existing_public_subnets      = null
+    existing_user_security_group = "sg-00000000000000000"
+    existing_user_subnets        = ["subnet-user-a", "subnet-user-b"]
+  }
+
+  expect_failures = [output.configuration_error]
+}
+
+run "existing_vpc_public_connect_duplicate_subnets" {
+  command = plan
+
+  variables {
+    create_new_vpc               = false
+    internal                     = true
+    connect_public               = true
+    existing_vpc_id              = "vpc-00000000000000000"
+    existing_api_endpoint        = "vpce-00000000000000000"
+    existing_intra_subnets       = ["subnet-intra-a", "subnet-intra-b"]
+    existing_private_subnets     = ["subnet-priv-a", "subnet-priv-b"]
+    existing_public_subnets      = ["subnet-pub-a", "subnet-pub-a"]
+    existing_user_security_group = "sg-00000000000000000"
+    existing_user_subnets        = ["subnet-user-a", "subnet-user-b"]
+  }
+
+  expect_failures = [output.configuration_error]
+}
+
+run "existing_vpc_public_subnets_without_opt_in" {
+  command = plan
+
+  variables {
+    create_new_vpc               = false
+    internal                     = true
+    connect_public               = false
+    existing_vpc_id              = "vpc-00000000000000000"
+    existing_api_endpoint        = "vpce-00000000000000000"
+    existing_intra_subnets       = ["subnet-intra-a", "subnet-intra-b"]
+    existing_private_subnets     = ["subnet-priv-a", "subnet-priv-b"]
+    existing_public_subnets      = ["subnet-pub-a", "subnet-pub-b"]
+    existing_user_security_group = "sg-00000000000000000"
+    existing_user_subnets        = ["subnet-user-a", "subnet-user-b"]
+  }
+
+  expect_failures = [output.configuration_error]
+}
+
+run "new_vpc_internal_public_connect" {
+  command = plan
+
+  variables {
+    create_new_vpc               = true
+    internal                     = true
+    connect_public               = true
+    existing_vpc_id              = null
+    existing_api_endpoint        = null
+    existing_intra_subnets       = null
+    existing_private_subnets     = null
+    existing_public_subnets      = null
+    existing_user_security_group = null
+    existing_user_subnets        = null
+  }
+
+  assert {
+    condition     = !strcontains(output.configuration_error, "❌")
+    error_message = "Module-created VPC must use its own public subnets for public Connect"
+  }
+}
