@@ -16,7 +16,7 @@ Optional release notice.
 
 ## [Unreleased] - YYYY-MM-DD
 
-- [Added] Supply public subnets for eligible internal stacks with the `ConnectPublic` CloudFormation parameter enabled, without changing the main ALB's scheme.
+- [Added] Supply public subnets for eligible internal stacks with the `ConnectPublic` CloudFormation parameter enabled, without changing the main ALB's scheme ([#138](https://github.com/quiltdata/iac/pull/138)).
 
 ## [1.10.0] - 2026-12-01
 
