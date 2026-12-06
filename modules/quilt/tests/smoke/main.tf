@@ -22,6 +22,11 @@ terraform {
   }
 }
 
+variable "parameters" {
+  type    = map(any)
+  default = {}
+}
+
 variable "create_new_vpc" {
   type = bool
 }
@@ -93,7 +98,7 @@ module "quilt" {
   source = "../../"
 
   name                        = "quilt-test"
-  parameters                  = {}
+  parameters                  = var.parameters
   template_file               = "${path.module}/fixtures/quilt.yaml"
   enable_transit_gateway      = var.enable_transit_gateway
   transit_gateway_id          = var.transit_gateway_id
@@ -132,4 +137,20 @@ output "stack_name" {
 
 output "stack_tags" {
   value = module.quilt.stack.tags
+}
+
+# Expose only the individual subnet parameters, never the full parameter map.
+output "stack_public_subnets" {
+  value     = try(module.quilt.stack.parameters["PublicSubnets"], null)
+  sensitive = true
+}
+
+output "stack_user_subnets" {
+  value     = try(module.quilt.stack.parameters["UserSubnets"], null)
+  sensitive = true
+}
+
+# The public subnet output of the underlying VPC module, used only in tests.
+output "vpc_public_subnets" {
+  value = module.quilt.vpc.public_subnets
 }

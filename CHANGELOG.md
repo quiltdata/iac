@@ -16,6 +16,9 @@ Optional release notice.
 
 ## [Unreleased] - YYYY-MM-DD
 
+- [Added] Supply public subnets for eligible internal stacks with the `ConnectPublic` CloudFormation parameter enabled, without changing the main ALB's scheme ([#138](https://github.com/quiltdata/iac/pull/138)).
+- [Added] Fail `terraform plan` on an internal stack when `ConnectPublic` is Enabled and `ConnectAllowedHosts` is non-empty but `ConnectSecurityGroup` is empty, ahead of the template's own rule ([#138](https://github.com/quiltdata/iac/pull/138)).
+
 ## [1.10.0] - 2026-12-01
 
 Upgrading restarts the database during `terraform apply`, since the module applies database changes immediately, so the registry cannot reach it until the restart finishes.

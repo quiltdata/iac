@@ -201,7 +201,7 @@ variable "private_subnets" {
 variable "public_subnets" {
   type        = list(string)
   default     = null
-  description = "IDs for public subnets. Only needed when var.internal == false (for NAT & load balancer)."
+  description = "IDs for public subnets in an existing VPC: required for internet-facing stacks or when parameters.ConnectPublic is Enabled on an internal stack; otherwise null. Subnets must have an Internet Gateway route and be in distinct availability zones."
 }
 
 variable "user_security_group" {

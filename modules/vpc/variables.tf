@@ -23,6 +23,13 @@ variable "internal" {
   nullable = false
 }
 
+variable "connect_public" {
+  type        = bool
+  nullable    = false
+  default     = false
+  description = "Require public subnets for Connect on an internal stack. The quilt module derives this from parameters.ConnectPublic; it does not change the main ALB scheme."
+}
+
 variable "enable_transit_gateway" {
   type        = bool
   default     = false
@@ -70,7 +77,8 @@ variable "existing_private_subnets" {
 }
 
 variable "existing_public_subnets" {
-  type = list(string)
+  type        = list(string)
+  description = "Two public subnet IDs for a public main ALB or public Connect, otherwise null."
   validation {
     condition     = var.existing_public_subnets == null ? true : length(var.existing_public_subnets) == 2
     error_message = "Must contain 2 string ids or be null."
