@@ -113,6 +113,11 @@ The `parameters` map configures the Quilt application. Here are all available pa
 | `AzureClientSecret` | Azure AD OAuth client secret | String (sensitive) | `""` |
 | `SingleSignOnDomains` | Comma-separated list of SSO domains | `"company.com,subsidiary.com"` | `""` |
 
+> **Tip:** Parameters marked *sensitive* accept CloudFormation dynamic references
+> (`{{resolve:secretsmanager:...}}` or `{{resolve:ssm-secure:...}}`), so the secret value
+> never has to appear in Terraform code or state. See
+> [Keeping Client Secrets out of Terraform](EXAMPLES.md#keeping-client-secrets-out-of-terraform).
+
 ### Optional Application Parameters
 
 | Parameter | Description | Example | Default |

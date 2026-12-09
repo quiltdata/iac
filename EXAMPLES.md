@@ -439,6 +439,61 @@ module "quilt" {
 }
 ```
 
+### Keeping Client Secrets out of Terraform
+
+Instead of passing a client secret value through a Terraform variable, you can pass a
+[CloudFormation dynamic reference](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/dynamic-references.html).
+Terraform only ever sees the literal reference string — the secret value never appears in
+your Terraform code, plan output, or state. CloudFormation resolves the reference
+server-side when the stack is created or updated.
+
+Store the secret first, outside Terraform:
+
+```bash
+aws secretsmanager create-secret \
+  --name quilt/okta-client-secret \
+  --secret-string 'YOUR-OKTA-CLIENT-SECRET'
+```
+
+Then reference it in the parameter map:
+
+```hcl
+module "quilt" {
+  # ... other configuration ...
+
+  parameters = {
+    # ... other parameters ...
+
+    OktaAuth         = "Enabled"
+    OktaBaseUrl      = "https://company.okta.com/oauth2/default"
+    OktaClientId     = "0oa1234567890abcdef"
+
+    # Resolved by CloudFormation at deploy time; never enters Terraform state
+    OktaClientSecret = "{{resolve:secretsmanager:quilt/okta-client-secret}}"
+  }
+}
+```
+
+The same works for any sensitive parameter (`GoogleClientSecret`, `AzureClientSecret`,
+`OneLoginClientSecret`, `SingleSignOnClientSecret`), and with SSM SecureString parameters:
+
+```hcl
+    OktaClientSecret = "{{resolve:ssm-secure:/quilt/okta-client-secret}}"
+```
+
+Notes:
+
+- The identity that runs the stack create/update (or the CloudFormation service role, if
+  the stack uses one) needs `secretsmanager:GetSecretValue` on the secret (or
+  `ssm:GetParameter` and `kms:Decrypt` for `ssm-secure`).
+- Do **not** read the secret with a `data "aws_secretsmanager_secret_version"` block —
+  that pulls the plaintext into Terraform state, which is what this pattern avoids.
+- Rotating the secret in Secrets Manager does not update the stack by itself.
+  CloudFormation re-resolves the reference only on a stack update that touches the
+  consuming resource. After rotating, run a stack update and redeploy the registry
+  service (`aws ecs update-service --force-new-deployment`).
+- Cross-account secrets require the full secret ARN instead of the name.
+
 ### Multi-Provider Authentication
 
 ```hcl
