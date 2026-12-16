@@ -430,22 +430,10 @@ aws cloudwatch put-metric-alarm \
 
 #### Issue 1: Deployment Fails with "InvalidParameterCombination"
 
-**Symptoms**: Terraform apply fails with database parameter errors
+**Symptoms**: Terraform apply fails with "Cannot upgrade postgres from 11.X to 15.Y"
 
-**Solution**:
-
-```bash
-# Check current RDS version
-aws rds describe-db-instances --db-instance-identifier your-stack-name
-
-# If PostgreSQL < 11.22, upgrade manually first
-aws rds modify-db-instance \
-  --db-instance-identifier your-stack-name \
-  --engine-version 11.22 \
-  --apply-immediately
-
-# Wait for upgrade to complete, then retry Terraform
-```
+**Solution**: Apply a module release whose PostgreSQL version RDS accepts as an
+upgrade from yours. See [RDS InvalidParameterCombination](#rds-invalidparametercombination).
 
 #### Issue 2: ElasticSearch Domain Update Fails
 
@@ -1242,16 +1230,29 @@ receive a more informative message similar to the following:
 > InvalidParameterCombination: Cannot upgrade postgres from 11.X to 15.Y
 > ```
 
-Later versions of the current module set database `auto_minor_version_upgrade = false`.
-As a result some users may find their Quilt RDS instance on Postgres 11.19.
-These users should _first upgrade to 11.22 using the AWS Console_ and then apply
-a recent version of the present module, which will upgrade Postgres to 15.5.
+RDS upgrades an instance only to the versions it lists as targets for the version
+the instance runs. The error means that the PostgreSQL version this module sets
+(`engine_version` in [`modules/db/main.tf`](modules/db/main.tf)) is not one of
+them. List the targets:
 
-Users who have auto-minor-version-upgraded to 11.22 can apply the present module
-to automatically upgrade to 15.5 (without any manual steps).
+```bash
+# The version the instance runs
+aws rds describe-db-instances \
+  --db-instance-identifier your-stack-name \
+  --query 'DBInstances[0].EngineVersion' --output text
 
-Engine version changes are applied _during the next maintenance window_,
-therefore you may not see them immediately in AWS Console.
+# The versions RDS can upgrade it to
+aws rds describe-db-engine-versions --include-all \
+  --engine postgres --engine-version YOUR-CURRENT-VERSION \
+  --query 'DBEngineVersions[0].ValidUpgradeTarget[].EngineVersion'
+```
+
+Then set the module's `ref` to a release whose `engine_version` is listed, usually
+the latest release. Some releases have upgrade prerequisites of their own, so read
+the [changelog](CHANGELOG.md) for every release in between.
+
+The module applies the upgrade during `terraform apply`, not in the next maintenance
+window, and the registry cannot reach the database until the upgrade finishes.
 
 ### Elasticsearch ValidationException
 
