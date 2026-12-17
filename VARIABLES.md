@@ -189,6 +189,7 @@ The `parameters` map configures the Quilt application. Here are all available pa
 
 | Variable | Type | Description |
 |----------|------|-------------|
+| `data_products` | `bool` | Also make the record for the data-products endpoint, for a stack with data products on (default: `false`) |
 | `lb_dns_name` | `string` | Load balancer DNS name |
 | `quilt_web_host` | `string` | Quilt web host domain |
 | `ttl` | `number` | DNS record TTL (default: 60) |
