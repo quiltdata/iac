@@ -5,6 +5,7 @@
 **Comprehensiveness**: Include all notable changes (features, fixes, breaking changes). Documentation-only changes get no entry.
 **Conciseness**: Keep entries brief - one line per change when possible.
 **Clarity**: Focus on impact and outcome, not implementation details.
+**Releases**: Consumers pin the modules by release tag (`?ref=`), so a merged change reaches no one until a release carries it. After merging a change with an entry here, release it: a pull request that moves the `[Unreleased]` entries under a dated version heading, then a tag and a GitHub release on its merge commit, as in [#142](https://github.com/quiltdata/iac/pull/142).
 
 <!-- template:
 ## [Unreleased] - YYYY-MM-DD
