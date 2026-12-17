@@ -80,16 +80,23 @@ aws s3api put-bucket-versioning \
 
 **Step 2.1: Request SSL Certificate**
 
+The stack serves its registry and S3 proxy at hosts beside the catalog's, not
+under it, so request a certificate that names all three:
+
 ```bash
 # Request certificate in AWS Certificate Manager
 aws acm request-certificate \
   --domain-name "data.YOUR-COMPANY.com" \
-  --subject-alternative-names "*.data.YOUR-COMPANY.com" \
+  --subject-alternative-names "data-registry.YOUR-COMPANY.com" "data-s3-proxy.YOUR-COMPANY.com" \
   --validation-method DNS \
   --region YOUR-AWS-REGION
 
 # Note the CertificateArn from the output
 ```
+
+If Quilt turns data products on for your stack, the stack also serves
+`data-dpp.YOUR-COMPANY.com`: add it to the alternative names. A certificate for
+`*.YOUR-COMPANY.com` covers every one of these hosts.
 
 **Step 2.2: Validate Certificate**
 
@@ -655,6 +662,29 @@ The deploying user or role needs the following AWS permissions:
       "Resource": "*"
     }
   ]
+}
+```
+
+#### Data products
+
+Where Quilt has turned data products on for a stack, its deploy grants the
+stack's registry role `ALL` on the account's AWS Glue Data Catalog in Lake
+Formation. CloudFormation makes the grant as the deploying user or role, since
+the module gives the stack no service role, so in the stack's AWS Region that
+user or role must be a Lake Formation data lake administrator or hold `ALL` on
+the catalog with the grant option. Add this statement to its policy as well:
+
+```json
+{
+  "Effect": "Allow",
+  "Action": [
+    "lakeformation:GrantPermissions",
+    "lakeformation:RevokePermissions",
+    "lakeformation:ListPermissions",
+    "glue:GetDatabase",
+    "glue:GetTable"
+  ],
+  "Resource": "*"
 }
 ```
 

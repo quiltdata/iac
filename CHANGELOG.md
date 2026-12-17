@@ -18,6 +18,7 @@ Optional release notice.
 
 - [Added] Supply public subnets for eligible internal stacks with the `ConnectPublic` CloudFormation parameter enabled, without changing the main ALB's scheme ([#138](https://github.com/quiltdata/iac/pull/138)).
 - [Added] Fail `terraform plan` on an internal stack when `ConnectPublic` is Enabled and `ConnectAllowedHosts` is non-empty but `ConnectSecurityGroup` is empty, ahead of the template's own rule ([#138](https://github.com/quiltdata/iac/pull/138)).
+- [Added] Create the DNS record for the data-products endpoint with `modules/cnames`'s `data_products = true` ([#140](https://github.com/quiltdata/iac/pull/140)).
 
 ## [1.10.0] - 2026-12-01
 

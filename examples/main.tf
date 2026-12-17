@@ -201,6 +201,7 @@ module "cnames" {
   lb_dns_name    = module.quilt.stack.outputs.LoadBalancerDNSName
   quilt_web_host = local.quilt_web_host
   zone_id        = "YOUR-ROUTE53-ZONE-ID" # Your Route53 hosted zone ID
+  # data_products = true                  # Uncomment if Quilt has turned data products on for your stack; needs a ref later than 1.10.0
 }
 
 # Outputs
