@@ -16,6 +16,8 @@ Optional release notice.
 
 ## [Unreleased] - YYYY-MM-DD
 
+## [1.11.0] - 2026-12-17
+
 - [Added] Supply public subnets for eligible internal stacks with the `ConnectPublic` CloudFormation parameter enabled, without changing the main ALB's scheme ([#138](https://github.com/quiltdata/iac/pull/138)).
 - [Added] Fail `terraform plan` on an internal stack when `ConnectPublic` is Enabled and `ConnectAllowedHosts` is non-empty but `ConnectSecurityGroup` is empty, ahead of the template's own rule ([#138](https://github.com/quiltdata/iac/pull/138)).
 - [Added] Create the DNS record for the data-products endpoint with `modules/cnames`'s `data_products = true` ([#140](https://github.com/quiltdata/iac/pull/140)).
@@ -117,7 +119,8 @@ Ensure your Quilt stack is upgraded to version 1.66 or later *before* upgrading 
 
 - [Added] Add changelog ([#74](https://github.com/quiltdata/iac/pull/74))
 
-[Unreleased]: https://github.com/quiltdata/iac/compare/1.10.0...HEAD
+[Unreleased]: https://github.com/quiltdata/iac/compare/1.11.0...HEAD
+[1.11.0]: https://github.com/quiltdata/iac/releases/tag/1.11.0
 [1.10.0]: https://github.com/quiltdata/iac/releases/tag/1.10.0
 [1.9.0]: https://github.com/quiltdata/iac/releases/tag/1.9.0
 [1.8.0]: https://github.com/quiltdata/iac/releases/tag/1.8.0
