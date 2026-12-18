@@ -131,7 +131,7 @@ The `parameters` map configures the Quilt application. Here are all available pa
 | `S3BucketPolicyExcludeArnsFromDeny` | ARNs to exclude from S3 bucket deny policies | `"arn:aws:iam::YOUR-ACCOUNT-ID:user/service-account,arn:aws:iam::YOUR-ACCOUNT-ID:role/DataProcessingRole"` |
 | `WAFGeofenceCountries` | Country codes for WAF geofencing (comma-separated) | `"US,CA,GB,DE,FR"` |
 | `ConnectPublic` | Public Connect ALB on an eligible private (`internal`) network-2.0 non-WAF template; leave `internal = true` | `"Enabled"`, `"Disabled"` |
-| `ConnectSecurityGroup` | Restrictive Connect ingress group; required by this module when `ConnectPublic` is Enabled and `ConnectAllowedHosts` is non-empty on a private stack; template enforcement in [deployment#3723](https://github.com/quiltdata/deployment/pull/3723) | `"sg-0123456789abcdef0"` |
+| `ConnectSecurityGroup` | Restrictive Connect ingress group; required by this module, and from Quilt Platform 26.12.0 by the template, when `ConnectPublic` is Enabled and `ConnectAllowedHosts` is non-empty on a private stack; see [IP Allowlisting](https://docs.quilt.bio/quilt-platform-administration/connect#ip-allowlisting) | `"sg-0123456789abcdef0"` |
 
 ## VPC Module Variables (`modules/vpc`)
 
