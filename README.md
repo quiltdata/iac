@@ -857,10 +857,12 @@ restore it and re-point DNS). When `ConnectPublic = "Enabled"` and
 `ConnectSecurityGroup` and reports a missing value at plan time (or at apply
 if it is not yet known). Use a restrictive group allowing only approved hosted
 agent and applicable browser/local/VPN client egress, and a suitable TLS
-certificate. The deployment template rule in
-[deployment#3723](https://github.com/quiltdata/deployment/pull/3723) is the
-authoritative check once shipped. Customer enablement also requires the rate
-limiting in [deployment#3269](https://github.com/quiltdata/deployment/pull/3269).
+certificate. From Quilt Platform 26.12.0 the CloudFormation template enforces
+the same rule, as
+[IP Allowlisting](https://docs.quilt.bio/quilt-platform-administration/connect#ip-allowlisting)
+describes. With an earlier template, this module's check is the only one.
+Enable public Connect only with Quilt Platform 26.12.0 or later, which
+rate-limits Connect's client registration, token and revoke endpoints.
 The module does not inspect customer route tables, subnet suitability or
 security group ingress rules.
 
